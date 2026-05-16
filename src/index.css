@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@theme {
+  --color-surface: #080d08;
+  --color-surface-light: #0d140d;
+  --color-surface-lighter: #111a11;
+  --color-bg: #020402;
+  --color-accent: #22c55e;
+  --color-accent-muted: #166534;
+  --color-accent-dim: #0f3d1f;
+  --color-text: #d0e0d0;
+  --color-text-muted: #4a5a4a;
+  --color-text-dim: #2a3a2a;
+  --color-wave-input: #4ade80;
+  --color-wave-cancel: #f87171;
+  --color-wave-residual: #60a5fa;
+  --color-border-subtle: #0d140d;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-sans: "DM Sans", sans-serif;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+#root {
+  height: 100%;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--color-bg); }
+::-webkit-scrollbar-thumb { background: var(--color-text-dim); border-radius: 2px; }
+
+/* Neumorphic utilities */
+.neumo {
+  background: var(--color-surface);
+  box-shadow: 2px 2px 4px #010301, -2px -2px 4px #0f170f;
+}
+.neumo-inset {
+  background: var(--color-surface);
+  box-shadow: inset 1.5px 1.5px 3px #010301, inset -1.5px -1.5px 3px #0f170f;
+}
+.neumo-extrude-active {
+  background: linear-gradient(145deg, #070f07, #0b140b);
+  box-shadow: 1.5px 1.5px 3px #010301, -1.5px -1.5px 3px #0f170f;
+}
+
+/* Custom slider */
+input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  height: 4px; border-radius: 2px;
+  background: var(--color-surface);
+  box-shadow: inset 1px 1px 2px #010301, inset -1px -1px 2px #0f170f;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--color-accent); cursor: pointer;
+  box-shadow: 1px 1px 2px #010301, -1px -1px 2px #0f170f;
+  transition: transform 0.1s ease;
+}
+input[type="range"]::-webkit-slider-thumb:active { transform: scale(0.9); }
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--color-accent); cursor: pointer; border: none;
+  box-shadow: 1px 1px 2px #010301, -1px -1px 2px #0f170f;
+}
+
+input[type="number"] {
+  background: var(--color-surface); border: none;
+  color: var(--color-text); font-family: var(--font-mono);
+  box-shadow: inset 1px 1px 2px #010301, inset -1px -1px 2px #0f170f;
+  outline: none;
+}
+
+select {
+  background: var(--color-surface); color: var(--color-text);
+  border: none; font-family: var(--font-mono); font-size: 11px;
+  box-shadow: inset 1px 1px 2px #010301, inset -1px -1px 2px #0f170f;
+  outline: none; cursor: pointer;
+}
+
+.code-block {
+  font-family: var(--font-mono); font-size: 0.7rem;
+  line-height: 1.5; white-space: pre; tab-size: 2;
+}
+
+.code-scroll-y {
+  overflow-y: auto;
+  overflow-x: auto;
+  padding: 1.25rem; /* p-5 */
+}
+
+.waveform-well {
+  background: #010301;
+  box-shadow: inset 2px 2px 5px #010301, inset -2px -2px 5px #0a100a;
+}
+
+/* Level meter column */
+.level-meter {
+  width: 6px;
+  border-radius: 3px;
+  background: #010301;
+  box-shadow: inset 1px 1px 2px #010301, inset -1px -1px 2px #0a100a;
+  overflow: hidden;
+  position: relative;
+}
+
+.level-meter-fill {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.05s ease-out;
+}
