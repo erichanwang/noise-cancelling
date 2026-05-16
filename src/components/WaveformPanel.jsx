@@ -3,6 +3,35 @@ import { useRef, useEffect, useMemo } from 'react';
 const WAVE_COLORS = { input: '#4ade80', cancel: '#f87171', residual: '#60a5fa' };
 const WAVE_ICONS = { input: '∼', cancel: '∝', residual: '∑' };
 
+/** Estimate dominant frequency from zero-crossings in the buffer.
+ *  This is a rough approximation since the buffer push rate varies.
+ *  We assume ~300 pushes/sec in synthetic mode (5 steps × 60fps). */
+function estimateFrequency(buffer) {
+  if (!buffer || buffer.length < 16) return null;
+  const recent = buffer.slice(-128);
+  let crossings = 0;
+  let prevSign = recent[0] >= 0 ? 1 : -1;
+  let firstCrossIdx = -1;
+  let lastCrossIdx = -1;
+  for (let i = 1; i < recent.length; i++) {
+    const sign = recent[i] >= 0 ? 1 : -1;
+    if (sign !== prevSign) {
+      crossings++;
+      if (firstCrossIdx === -1) firstCrossIdx = i;
+      lastCrossIdx = i;
+    }
+    prevSign = sign;
+  }
+  if (crossings < 2 || firstCrossIdx === lastCrossIdx) return null;
+  const spanSamples = lastCrossIdx - firstCrossIdx;
+  const pairs = (crossings - 1) / 2;
+  if (pairs <= 0 || spanSamples <= 0) return null;
+  // Rough Hz estimate — assumes ~300 buffer pushes per second in synthetic mode
+  const pushRate = 300;
+  const estimatedHz = Math.round((pairs / spanSamples) * pushRate);
+  return estimatedHz > 0 ? estimatedHz : null;
+}
+
 export default function WaveformPanel({ type, buffer, amplitude, muted, onToggleMute, freq, timeBuffer }) {
   const canvasRef = useRef(null);
   const color = WAVE_COLORS[type];
@@ -21,6 +50,10 @@ export default function WaveformPanel({ type, buffer, amplitude, muted, onToggle
     }
     return { rms: Math.sqrt(sumSq / recent.length), peak: maxAbs };
   }, [buffer]);
+
+  // Estimate frequency from zero-crossings
+  const estimatedFreq = useMemo(() => estimateFrequency(buffer), [buffer]);
+  const displayFreq = freq != null ? freq : estimatedFreq;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -63,6 +96,11 @@ export default function WaveformPanel({ type, buffer, amplitude, muted, onToggle
       ctx.fillText(`${dur}s`, 2, h - 3);
       ctx.textAlign = 'right';
       ctx.fillText('0', w - 2, h - 3);
+
+      // Mid time label
+      const midT = ((t0 + t1) / 2).toFixed(3);
+      ctx.textAlign = 'center';
+      ctx.fillText(`${midT}s`, w / 2, h - 3);
     }
 
     // Draw waveform with optional dim
@@ -100,8 +138,8 @@ export default function WaveformPanel({ type, buffer, amplitude, muted, onToggle
             {type === 'input' ? 'IN' : type === 'cancel' ? 'CXL' : 'RES'}
           </span>
           {/* Frequency indicator */}
-          {freq && (
-            <span className="font-mono text-[7px] text-text-dim ml-1">{freq} Hz</span>
+          {displayFreq != null && (
+            <span className="font-mono text-[7px] text-text-dim ml-1">{displayFreq} Hz</span>
           )}
         </div>
         <div className="flex items-center gap-1">

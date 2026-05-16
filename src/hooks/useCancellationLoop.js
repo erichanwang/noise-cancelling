@@ -4,7 +4,7 @@ import { AudioManager } from '../audio/AudioManager';
 
 const BUFFER_SIZE = 250;
 
-export function useCancellationLoop(mode, strength, waveType, freq, micActive, inputDeviceId) {
+export function useCancellationLoop(mode, strength, waveType, freq, micActive, inputDeviceId, outputEnabled) {
   const engineRef = useRef(null);
   const buffersRef = useRef({ input: [], cancel: [], residual: [], time: [], ode: [] });
   const rafRef = useRef(null);
@@ -38,6 +38,30 @@ export function useCancellationLoop(mode, strength, waveType, freq, micActive, i
     forceUpdate(n => n + 1);
   }, [mode, strength, waveType, freq, micActive, inputDeviceId]);
 
+  // Wire up audio output when mic is active and output is enabled
+  // Uses a SEPARATE engine instance to avoid sharing state with the visualization engine
+  const outputEngineRef = useRef(null);
+  useEffect(() => {
+    const audio = AudioManager.getInstance();
+    if (micActive && outputEnabled && audio.isRunning) {
+      // Create independent engine for audio output path
+      if (!outputEngineRef.current) {
+        outputEngineRef.current = new CancellationEngine(mode, strength);
+      }
+      outputEngineRef.current.reset(mode, strength);
+      const outEngine = outputEngineRef.current;
+      audio.enableOutput((sample) => {
+        const result = outEngine.processSample(sample);
+        return result.residual;
+      });
+    } else {
+      audio.disableOutput();
+    }
+    return () => {
+      audio.disableOutput();
+    };
+  }, [micActive, outputEnabled, mode, strength]);
+
   // Animation loop
   const animate = useCallback(() => {
     if (!runningRef.current) return;
@@ -45,7 +69,6 @@ export function useCancellationLoop(mode, strength, waveType, freq, micActive, i
     if (!engine) return;
 
     const buf = buffersRef.current;
-    const stepsPerFrame = micActive ? 10 : 5;
 
     if (micActive) {
       const audio = AudioManager.getInstance();
@@ -63,6 +86,7 @@ export function useCancellationLoop(mode, strength, waveType, freq, micActive, i
         }
       }
     } else {
+      const stepsPerFrame = 5;
       for (let i = 0; i < stepsPerFrame; i++) {
         const result = engine.step(waveType, freq);
         buf.input.push(result.input);

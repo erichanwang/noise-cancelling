@@ -5,6 +5,7 @@ import FFTSpectrum from './components/FFTSpectrum';
 import AudioControls from './components/AudioControls';
 import ExportButton from './components/ExportButton';
 import CodePanel from './components/CodePanel';
+import TestMode from './components/TestMode';
 import { useCancellationLoop } from './hooks/useCancellationLoop';
 import { AudioManager } from './audio/AudioManager';
 import { computeEnergySpectrum } from './utils/fft';
@@ -22,6 +23,7 @@ export default function App() {
   const [permissionDenied, setPermissionDenied] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [showCode, setShowCode] = useState(true);
+  const [outputEnabled, setOutputEnabled] = useState(false);
   const [fftData, setFftData] = useState({ input: null, cancel: null, residual: null });
   const [sampleRate, setSampleRate] = useState(44100);
   const [scale, setScale] = useState(1.0);
@@ -30,7 +32,7 @@ export default function App() {
   const togglingRef = useRef(false);
 
   const { inputBuffer, cancelBuffer, residualBuffer, odeBuffer, timeBuffer } = useCancellationLoop(
-    mode, strength, waveType, freq, micActive || sourceType === 'mic', inputDeviceId
+    mode, strength, waveType, freq, micActive || sourceType === 'mic', inputDeviceId, outputEnabled
   );
 
   // Enumerate devices on mount and auto-start mic
@@ -157,6 +159,19 @@ export default function App() {
     }
   }, [micActive, inputDeviceId]);
 
+  const toggleOutput = useCallback(() => {
+    setOutputEnabled(prev => {
+      const next = !prev;
+      const audio = AudioManager.getInstance();
+      if (next) {
+        audio.setOutputVolume(1.0);
+      } else {
+        audio.setOutputVolume(0);
+      }
+      return next;
+    });
+  }, []);
+
   const toggleMute = useCallback((signal) => {
     setMuted(prev => ({ ...prev, [signal]: !prev[signal] }));
   }, []);
@@ -211,7 +226,7 @@ export default function App() {
           </div>
           <div className="neumo rounded-xl px-2.5 py-1.5 flex flex-col min-h-0">
             <WaveformPanel
-              type="cancel" buffer={odeBuffer} amplitude={scale}
+              type="cancel" buffer={cancelBuffer} amplitude={scale}
               muted={muted.cancel} onToggleMute={() => toggleMute('cancel')}
               freq={null} timeBuffer={timeBuffer}
             />
@@ -296,6 +311,36 @@ export default function App() {
             toggling={toggling}
           />
           <div className="flex items-center gap-2">
+            {/* Output toggle */}
+            {micActive && (
+              <button
+                onClick={toggleOutput}
+                className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-mono font-medium
+                           transition-all duration-200 cursor-pointer
+                           ${outputEnabled
+                             ? 'neumo-extrude-active text-accent'
+                             : 'text-text-muted hover:text-text'}`}
+                title={outputEnabled ? 'Disable corrected output' : 'Enable corrected output'}
+              >
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none"
+                  stroke={outputEnabled ? '#22c55e' : '#4a5a4a'} strokeWidth="2"
+                  strokeLinecap="round" strokeLinejoin="round">
+                  {outputEnabled ? (
+                    <>
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    </>
+                  ) : (
+                    <>
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                      <line x1="23" y1="9" x2="17" y2="15" />
+                      <line x1="17" y1="9" x2="23" y2="15" />
+                    </>
+                  )}
+                </svg>
+                {outputEnabled ? 'Hear Out' : 'Out Mute'}
+              </button>
+            )}
             <button
               onClick={() => setShowCode(c => !c)}
               className="flex items-center gap-1 px-2 py-1 rounded-lg text-[9px] font-mono text-text-muted hover:text-accent transition-all duration-200 cursor-pointer"
@@ -307,6 +352,11 @@ export default function App() {
               Code
             </button>
           </div>
+        </section>
+
+        {/* Test Mode */}
+        <section className="flex-shrink-0">
+          <TestMode mode={mode} strength={strength} />
         </section>
 
         {/* Code accordion — open by default */}
